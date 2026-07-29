@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\PhoneVerificationController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\StockNotificationController;
 use Illuminate\Support\Facades\Route;
@@ -81,6 +82,12 @@ Route::middleware('auth:sanctum')->group(function () {
         ->name('products.stock-notification.store');
     Route::delete('/products/{product}/stock-notification', [StockNotificationController::class, 'destroy'])
         ->name('products.stock-notification.destroy');
+
+    /*
+     * Orders. Placing one deducts stock inside a single transaction — see
+     * App\Services\OrderService.
+     */
+    Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
 
     /*
      * The `database` notification channel, read back over HTTP. Always scoped

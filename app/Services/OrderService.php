@@ -30,6 +30,8 @@ class OrderService
      */
     private const TRANSACTION_ATTEMPTS = 3;
 
+    public function __construct(private readonly OrderStatusService $statuses) {}
+
     /**
      * @param  array<int, array{product_id: int|string, quantity: int|string}>  $lines
      */
@@ -100,6 +102,10 @@ class OrderService
         }
 
         $order->forceFill(['total' => Money::toDecimalString($totalMinorUnits)])->save();
+
+        // Opens the audit trail at the point the order came into existence, so
+        // the history reads from placement rather than from the first edit.
+        $this->statuses->recordPlacement($order, $user);
 
         return new OrderPlacement($order->load('items'), wasCreated: true);
     }

@@ -45,4 +45,14 @@ class Order extends Model
     {
         return $this->hasMany(OrderItem::class);
     }
+
+    /**
+     * Oldest first: the trail reads as a story, not a stack.
+     *
+     * @return HasMany<OrderStatusHistory, self>
+     */
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(OrderStatusHistory::class)->orderBy('id');
+    }
 }

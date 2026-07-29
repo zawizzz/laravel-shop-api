@@ -34,4 +34,24 @@ class OrderPolicy
             ? Response::allow()
             : Response::denyAsNotFound();
     }
+
+    /**
+     * Admin-only, and a plain 403.
+     *
+     * Unlike `view`, this denial leaks nothing: a customer is refused for
+     * every order in the store, including their own, so the response says
+     * nothing about whether this particular order exists.
+     */
+    public function updateStatus(User $user, Order $order): bool
+    {
+        return $user->is_admin;
+    }
+
+    /**
+     * The trail is visible to whoever can see the order itself.
+     */
+    public function viewHistory(User $user, Order $order): Response
+    {
+        return $this->view($user, $order);
+    }
 }

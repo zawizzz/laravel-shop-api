@@ -90,6 +90,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::get('/orders/{order}/history', [OrderController::class, 'history'])->name('orders.history');
+
+    // Admin-only; enforced by OrderPolicy::updateStatus.
+    Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])
+        ->name('orders.status.update');
 
     /*
      * The `database` notification channel, read back over HTTP. Always scoped

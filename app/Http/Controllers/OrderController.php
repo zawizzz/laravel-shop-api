@@ -6,9 +6,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Order\IndexOrderRequest;
 use App\Http\Requests\Order\StoreOrderRequest;
+use App\Http\Requests\Order\UpdateOrderStatusRequest;
 use App\Http\Resources\OrderResource;
+use App\Http\Resources\OrderStatusHistoryResource;
 use App\Models\Order;
 use App\Services\OrderService;
+use App\Services\OrderStatusService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -85,5 +88,41 @@ class OrderController extends Controller
                 new OrderResource($placement->order),
                 'This order has already been placed.',
             );
+    }
+
+    /**
+     * Admin-only. Legal transitions are decided in OrderStatusService, under a
+     * row lock, because whether a move is allowed depends on the order's
+     * current status rather than on anything in the request.
+     */
+    public function updateStatus(
+        UpdateOrderStatusRequest $request,
+        Order $order,
+        OrderStatusService $statuses,
+    ): JsonResponse {
+        $this->authorize('updateStatus', $order);
+
+        $history = $statuses->change($order, $request->status(), $request->user());
+
+        // A null history means the order was already in that status. Nothing
+        // was recorded and nobody was notified, and the response says so
+        // rather than pretending a change took place.
+        $message = $history === null
+            ? 'The order is already in that status.'
+            : 'Order status updated.';
+
+        return ApiResponse::success(
+            new OrderResource($order->load('items')),
+            $message,
+        );
+    }
+
+    public function history(Order $order): AnonymousResourceCollection
+    {
+        $this->authorize('viewHistory', $order);
+
+        return OrderStatusHistoryResource::collection(
+            $order->statusHistories()->with('changedBy')->get(),
+        );
     }
 }

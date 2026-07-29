@@ -17,6 +17,19 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Rate limiter definition lives in AppServiceProvider::boot().
         $middleware->throttleApi();
+
+        /*
+         * There is no login page to send anyone to.
+         *
+         * Laravel's auth middleware resolves a redirect target for guests
+         * whose request does not announce that it wants JSON, and the default
+         * target is route('login'). In an API-only app that route does not
+         * exist, so a caller who simply forgot the Accept header got a 500
+         * about an undefined route instead of a 401. Returning null keeps the
+         * exception redirect-free, and it renders as 401 JSON like every other
+         * failure here.
+         */
+        $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // This project serves JSON and nothing else, so every failure renders

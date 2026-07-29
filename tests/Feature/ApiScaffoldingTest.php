@@ -28,6 +28,16 @@ class ApiScaffoldingTest extends TestCase
             ->assertExactJson(['message' => 'Resource not found.']);
     }
 
+    public function test_a_guest_without_an_accept_header_gets_a_json_401(): void
+    {
+        // Laravel would otherwise try to redirect the guest to a login route,
+        // which does not exist here, and answer 500 instead of 401.
+        $this->get('/api/products')
+            ->assertUnauthorized()
+            ->assertHeader('content-type', 'application/json')
+            ->assertExactJson(['message' => 'Unauthenticated.']);
+    }
+
     public function test_wrong_http_verb_returns_405(): void
     {
         $this->postJson('/api/health')

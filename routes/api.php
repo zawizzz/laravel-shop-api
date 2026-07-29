@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\PhoneVerificationController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -67,4 +68,16 @@ Route::middleware('auth:sanctum')->group(function () {
      * admin can write.
      */
     Route::apiResource('products', ProductController::class);
+
+    /*
+     * The `database` notification channel, read back over HTTP. Always scoped
+     * to the caller — there is no route that can address another user's
+     * notifications.
+     */
+    Route::prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::get('/unread-count', [NotificationController::class, 'unreadCount'])->name('unread-count');
+        Route::post('/read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all');
+        Route::post('/{notification}/read', [NotificationController::class, 'markAsRead'])->name('read');
+    });
 });

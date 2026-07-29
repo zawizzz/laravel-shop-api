@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\StockNotificationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -68,6 +69,18 @@ Route::middleware('auth:sanctum')->group(function () {
      * admin can write.
      */
     Route::apiResource('products', ProductController::class);
+
+    /*
+     * "Tell me when this is back." One subscription per user per product, so
+     * these are singular routes hanging off the product rather than a
+     * collection.
+     */
+    Route::get('/stock-notifications', [StockNotificationController::class, 'index'])
+        ->name('stock-notifications.index');
+    Route::post('/products/{product}/stock-notification', [StockNotificationController::class, 'store'])
+        ->name('products.stock-notification.store');
+    Route::delete('/products/{product}/stock-notification', [StockNotificationController::class, 'destroy'])
+        ->name('products.stock-notification.destroy');
 
     /*
      * The `database` notification channel, read back over HTTP. Always scoped

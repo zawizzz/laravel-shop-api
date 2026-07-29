@@ -13,7 +13,6 @@ use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
@@ -80,17 +79,15 @@ class ProductController extends Controller
 
         $previousImage = $product->image_path;
 
-        DB::transaction(function () use ($request, $product) {
-            $attributes = $request->safe()->only(['title', 'description', 'price', 'stock']);
+        $attributes = $request->safe()->only(['title', 'description', 'price', 'stock']);
 
-            if ($request->hasFile('image')) {
-                $attributes['image_path'] = $this->storeImage($request->file('image'));
-            }
+        if ($request->hasFile('image')) {
+            $attributes['image_path'] = $this->storeImage($request->file('image'));
+        }
 
-            $product->update($attributes);
-        });
+        $product->update($attributes);
 
-        // Only after the row is safely committed, and only if it actually
+        // Only after the row is safely written, and only if it actually
         // changed — deleting first would lose the image if the update failed.
         if ($request->hasFile('image') && $previousImage !== null) {
             $this->deleteImage($previousImage);

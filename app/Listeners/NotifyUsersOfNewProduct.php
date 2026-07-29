@@ -8,6 +8,7 @@ use App\Events\ProductCreated;
 use App\Models\User;
 use App\Notifications\NewProductAvailable;
 use App\Services\NotificationDispatcher;
+use Illuminate\Contracts\Events\ShouldHandleEventsAfterCommit;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 
@@ -20,8 +21,12 @@ use Illuminate\Queue\InteractsWithQueue;
  *
  * If this fails, the product still exists. Notifying is a consequence of
  * creating a product, not a condition of it.
+ *
+ * ShouldHandleEventsAfterCommit holds the job back until the surrounding
+ * transaction commits, so a rollback cannot leave customers told about a
+ * product that no longer exists.
  */
-class NotifyUsersOfNewProduct implements ShouldQueue
+class NotifyUsersOfNewProduct implements ShouldHandleEventsAfterCommit, ShouldQueue
 {
     use InteractsWithQueue;
 

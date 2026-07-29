@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Observers;
 
 use App\Events\ProductCreated;
+use App\Events\ProductRestocked;
 use App\Models\Product;
 
 /**
@@ -18,15 +19,45 @@ use App\Models\Product;
  */
 class ProductObserver
 {
-    /**
-     * Events are held until the surrounding transaction commits. A listener
-     * that fired mid-transaction could read — or notify about — a product that
-     * a later rollback erases.
+    /*
+     * Deliberately NOT $afterCommit.
+     *
+     * Deferring the observer itself would run `updated` after Eloquent has
+     * called syncOriginal(), by which point getOriginal('stock') returns the
+     * new value and the zero-to-positive edge below is undetectable.
+     *
+     * The guarantee that nothing is announced until the transaction commits is
+     * still there — it lives on the listeners, which implement
+     * ShouldHandleEventsAfterCommit. The observer notices the change
+     * immediately; the notification job is only queued once the change is
+     * real.
      */
-    public bool $afterCommit = true;
 
     public function created(Product $product): void
     {
         ProductCreated::dispatch($product);
+    }
+
+    public function updated(Product $product): void
+    {
+        if ($this->cameBackIntoStock($product)) {
+            ProductRestocked::dispatch($product);
+        }
+    }
+
+    /**
+     * Specifically the zero-to-positive edge, not any stock increase. Topping
+     * a product up from 3 to 30 is not news to anyone who was waiting for it,
+     * because it never became unavailable.
+     *
+     * Catching it here rather than in the controller means it also fires when
+     * a cancelled order returns the last unit, which is just as much a restock
+     * from a waiting customer's point of view.
+     */
+    private function cameBackIntoStock(Product $product): bool
+    {
+        return $product->wasChanged('stock')
+            && (int) $product->getOriginal('stock') === 0
+            && $product->stock > 0;
     }
 }

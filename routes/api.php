@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\PhoneVerificationController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -57,4 +58,13 @@ Route::prefix('auth')->name('auth.')->group(function () {
         Route::get('/me', [SessionController::class, 'me'])->name('me');
         Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
     });
+});
+
+Route::middleware('auth:sanctum')->group(function () {
+    /*
+     * One resource rather than separate public and admin routes. Who may do
+     * what is decided by ProductPolicy: any signed-in user can browse, only an
+     * admin can write.
+     */
+    Route::apiResource('products', ProductController::class);
 });

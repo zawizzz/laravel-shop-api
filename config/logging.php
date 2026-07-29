@@ -65,6 +65,18 @@ return [
             'replace_placeholders' => true,
         ],
 
+        /*
+         * Everything the SMS channel would have sent to a real gateway lands
+         * here, in its own file, so OTP codes and delivery attempts are easy to
+         * follow without wading through the application log.
+         */
+        'sms' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/sms.log'),
+            'level' => 'debug',
+            'replace_placeholders' => true,
+        ],
+
         'daily' => [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),

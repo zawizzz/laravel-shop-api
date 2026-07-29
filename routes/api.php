@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\PhoneVerificationController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\SessionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,3 +21,40 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', fn () => response()->json([
     'data' => ['status' => 'ok'],
 ]))->name('health');
+
+/*
+ * Authentication
+ *
+ * `auth` throttles credential guessing; `otp` additionally caps how often a
+ * code can be requested for one number, since each one costs an SMS.
+ */
+Route::prefix('auth')->name('auth.')->group(function () {
+    Route::post('/register', RegisteredUserController::class)
+        ->middleware('throttle:otp')
+        ->name('register');
+
+    Route::post('/login', [SessionController::class, 'store'])
+        ->middleware('throttle:auth')
+        ->name('login');
+
+    Route::post('/phone/send-code', [PhoneVerificationController::class, 'send'])
+        ->middleware('throttle:otp')
+        ->name('phone.send-code');
+
+    Route::post('/phone/verify', [PhoneVerificationController::class, 'verify'])
+        ->middleware('throttle:auth')
+        ->name('phone.verify');
+
+    Route::post('/password/forgot', [PasswordResetController::class, 'forgot'])
+        ->middleware('throttle:otp')
+        ->name('password.forgot');
+
+    Route::post('/password/reset', [PasswordResetController::class, 'reset'])
+        ->middleware('throttle:auth')
+        ->name('password.reset');
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/me', [SessionController::class, 'me'])->name('me');
+        Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
+    });
+});

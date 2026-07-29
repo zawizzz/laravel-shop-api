@@ -87,7 +87,9 @@ Route::middleware('auth:sanctum')->group(function () {
      * Orders. Placing one deducts stock inside a single transaction — see
      * App\Services\OrderService.
      */
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+    Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
 
     /*
      * The `database` notification channel, read back over HTTP. Always scoped

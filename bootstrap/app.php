@@ -1,16 +1,12 @@
 <?php
 
 use App\Support\ApiResponse;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -31,31 +27,30 @@ return Application::configure(basePath: dirname(__DIR__))
             'Unauthenticated.', 401
         ));
 
-        $exceptions->render(fn (AuthorizationException $e) => ApiResponse::error(
-            // Policies raise this with their own message; fall back to a
-            // generic one so we never echo an internal explanation.
-            $e->getMessage() !== '' && $e->getMessage() !== 'This action is unauthorized.'
-                ? $e->getMessage()
-                : 'This action is unauthorized.',
-            403
-        ));
+        /*
+         * Everything else is matched on the prepared exception rather than on
+         * the original one. Laravel normalises failures before render
+         * callbacks run: a ModelNotFoundException, a missed route and a policy
+         * that denied as not-found all arrive here as an HTTP exception
+         * carrying a status. Matching the status covers all three, and cannot
+         * silently stop working if the framework changes which concrete class
+         * it picks.
+         */
+        $exceptions->render(function (HttpExceptionInterface $e) {
+            return match ($e->getStatusCode()) {
+                403 => ApiResponse::error('This action is unauthorized.', 403),
 
-        $exceptions->render(fn (AccessDeniedHttpException $e) => ApiResponse::error(
-            'This action is unauthorized.', 403
-        ));
+                // Deliberately vague, and deliberately identical for "does not
+                // exist" and "exists but is not yours". Telling a stranger that
+                // order 42 is real is itself a leak.
+                404 => ApiResponse::error('Resource not found.', 404),
 
-        // Both explicit `findOrFail` calls and failed route-model binding land
-        // here. Deliberately vague: telling a user that order 42 exists but is
-        // not theirs is itself a leak, so missing and forbidden look identical.
-        $exceptions->render(fn (ModelNotFoundException $e) => ApiResponse::error(
-            'Resource not found.', 404
-        ));
+                405 => ApiResponse::error('The requested method is not supported for this endpoint.', 405),
 
-        $exceptions->render(fn (NotFoundHttpException $e) => ApiResponse::error(
-            'Resource not found.', 404
-        ));
-
-        $exceptions->render(fn (MethodNotAllowedHttpException $e) => ApiResponse::error(
-            'The requested method is not supported for this endpoint.', 405
-        ));
+                // Returning null hands the exception back to Laravel, so
+                // throttling (429), maintenance mode (503) and the rest keep
+                // their standard treatment.
+                default => null,
+            };
+        });
     })->create();

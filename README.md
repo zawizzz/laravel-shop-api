@@ -235,7 +235,7 @@ change is real.
 
 | Event | Listener | Who is notified |
 |---|---|---|
-| `ProductCreated` | `NotifyUsersOfNewProduct` | Every user |
+| `ProductCreated` | `NotifyUsersOfNewProduct` | Every user except whoever added it |
 | `ProductRestocked` | `NotifySubscribersOfRestock` | Only users who subscribed |
 | `OrderStatusChanged` | `NotifyCustomerOfOrderStatus` | The order's owner |
 
@@ -324,6 +324,10 @@ Things the brief left open, and what was chosen:
   system would be scaffolding without a second use.
 - **Idempotency is opt-in.** Clients that send an `Idempotency-Key` get
   duplicate protection; clients that do not are unaffected.
+- **The admin who adds a product is not notified about it.** Everyone else is,
+  including other admins — only the person who performed the action is skipped,
+  not staff as a class. A product created by a seeder or console command has no
+  actor, so it reaches everyone.
 
 ### Bonus requirements
 

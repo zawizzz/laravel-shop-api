@@ -92,21 +92,60 @@ class NewProductNotificationTest extends TestCase
 
     public function test_every_user_is_notified_when_a_product_is_added(): void
     {
-        $admin = User::factory()->admin()->create();
         $customers = User::factory()->count(3)->create();
-        Sanctum::actingAs($admin);
+        Sanctum::actingAs(User::factory()->admin()->create());
 
         Notification::fake();
 
         $this->postJson('/api/products', $this->payload())->assertCreated();
 
-        foreach ($customers->push($admin) as $user) {
-            Notification::assertSentTo($user, NewProductAvailable::class);
+        foreach ($customers as $customer) {
+            Notification::assertSentTo($customer, NewProductAvailable::class);
+        }
+    }
+
+    public function test_the_admin_who_added_the_product_is_not_told_about_it(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $customer = User::factory()->create();
+        Sanctum::actingAs($admin);
+
+        $this->postJson('/api/products', $this->payload())->assertCreated();
+
+        // They just did it. Announcing their own action back to them is noise.
+        $this->assertSame(0, $admin->notifications()->count());
+        $this->assertSame(1, $customer->notifications()->count());
+    }
+
+    public function test_a_second_admin_is_still_told(): void
+    {
+        $acting = User::factory()->admin()->create();
+        $colleague = User::factory()->admin()->create();
+        Sanctum::actingAs($acting);
+
+        $this->postJson('/api/products', $this->payload())->assertCreated();
+
+        // Only the person who performed the action is skipped, not staff as a
+        // class.
+        $this->assertSame(1, $colleague->notifications()->count());
+    }
+
+    public function test_a_product_created_without_an_actor_reaches_everyone(): void
+    {
+        $users = User::factory()->count(3)->create();
+
+        // A seeder or console command has nobody signed in, so there is nobody
+        // to leave out.
+        Product::factory()->create();
+
+        foreach ($users as $user) {
+            $this->assertSame(1, $user->notifications()->count());
         }
     }
 
     public function test_the_notification_goes_to_the_database_and_over_sms(): void
     {
+        $customer = User::factory()->create();
         Sanctum::actingAs(User::factory()->admin()->create());
 
         Notification::fake();
@@ -114,7 +153,7 @@ class NewProductNotificationTest extends TestCase
         $this->postJson('/api/products', $this->payload())->assertCreated();
 
         Notification::assertSentTo(
-            User::sole(),
+            $customer,
             NewProductAvailable::class,
             fn (NewProductAvailable $n, array $channels) => $channels === ['database', 'sms'],
         );

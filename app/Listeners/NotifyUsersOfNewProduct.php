@@ -45,6 +45,9 @@ class NotifyUsersOfNewProduct implements ShouldHandleEventsAfterCommit, ShouldQu
         $notification = new NewProductAvailable($product);
 
         User::query()
+            // Whoever added the product already knows. Announcing their own
+            // action back to them is noise, not news.
+            ->when($event->actorId !== null, fn ($query) => $query->whereKeyNot($event->actorId))
             ->orderBy('id')
             ->chunkById(self::CHUNK_SIZE, function ($users) use ($product, $notification) {
                 foreach ($users as $user) {

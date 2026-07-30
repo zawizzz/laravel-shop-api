@@ -35,7 +35,11 @@ class ProductObserver
 
     public function created(Product $product): void
     {
-        ProductCreated::dispatch($product);
+        // The acting user is captured here rather than in the listener,
+        // because by the time a queued job runs there is no authenticated
+        // request left to ask. Null when nobody is signed in, which is the
+        // case for a seeder, a console command or a test.
+        ProductCreated::dispatch($product, auth()->id());
     }
 
     public function updated(Product $product): void

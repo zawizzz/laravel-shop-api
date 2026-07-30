@@ -104,7 +104,17 @@ class OrderStatusService
             return;
         }
 
-        $products = Product::query()
+        /*
+         * withTrashed, because an admin may have delisted a product while
+         * orders for it were still in flight. Those units are physically
+         * coming back whether or not the product is still for sale, and a
+         * delisted product whose stock understates what is in the warehouse
+         * would start selling short the moment it was restored.
+         *
+         * Without this, the soft-delete scope quietly drops the row and the
+         * cancellation loses the stock.
+         */
+        $products = Product::withTrashed()
             ->whereIn('id', $items->pluck('product_id'))
             ->orderBy('id')
             ->lockForUpdate()
@@ -115,7 +125,9 @@ class OrderStatusService
             $product = $products->get($item->product_id);
 
             if ($product === null) {
-                // Hard-deleted out from under us. Nothing to credit it back to.
+                // Only reachable if the row were hard-deleted, which the
+                // restrict-on-delete foreign key prevents while order lines
+                // reference it.
                 continue;
             }
 

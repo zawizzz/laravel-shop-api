@@ -318,6 +318,13 @@ Things the brief left open, and what was chosen:
   either break historical orders or cascade them away. Order lines additionally
   snapshot the product's title and price, so repricing or removing a product
   later cannot rewrite what a customer was charged.
+- **Deleting a product with orders still in flight is a supported case.** The
+  product leaves the catalogue — it cannot be browsed, ordered or subscribed to
+  — while existing orders stay readable and can still be advanced or cancelled.
+  Cancelling returns the units to the delisted product, because they are
+  physically back whether or not it is still for sale; but no back-in-stock
+  notification goes out, since the waiting list could only be sent to a 404.
+  See `tests/Feature/Product/DeletedProductTest.php`.
 - **Browsing requires authentication.** There is no anonymous catalogue. Every
   route except `/health` and the auth endpoints needs a token.
 - **One role flag, not a roles table.** The store has two roles. A full RBAC

@@ -62,6 +62,11 @@ class ProductObserver
     {
         return $product->wasChanged('stock')
             && (int) $product->getOriginal('stock') === 0
-            && $product->stock > 0;
+            && $product->stock > 0
+            // A delisted product is not news. Its stock can still move — a
+            // cancelled order returns units to it — but nobody can view or
+            // order it, so telling the waiting list to hurry would send them
+            // to a 404.
+            && ! $product->trashed();
     }
 }

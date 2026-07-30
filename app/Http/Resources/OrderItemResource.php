@@ -27,6 +27,10 @@ class OrderItemResource extends JsonResource
             'product_title' => $this->product_title,
             'unit_price' => (string) $this->unit_price,
 
+            // False once the product has been delisted. The line above still
+            // reads correctly; this says whether `product_id` can be followed.
+            'product_available' => $this->productIsAvailable(),
+
             'quantity' => $this->quantity,
             'line_total' => (string) $this->line_total,
         ];

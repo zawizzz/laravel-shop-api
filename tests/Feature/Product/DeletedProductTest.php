@@ -58,6 +58,49 @@ class DeletedProductTest extends TestCase
             ->assertJsonPath('data.items.0.quantity', 4);
     }
 
+    public function test_the_line_reports_that_the_product_is_no_longer_available(): void
+    {
+        [$customer, $product, $order] = $this->orderThenDelete();
+
+        Sanctum::actingAs($customer);
+
+        // Without this a client would render the title as a link to a product
+        // that 404s, with no way to have known. The snapshot stays intact
+        // either way — only the reference has died.
+        $this->getJson("/api/orders/{$order->id}")
+            ->assertOk()
+            ->assertJsonPath('data.items.0.product_available', false)
+            ->assertJsonPath('data.items.0.product_title', $product->title);
+    }
+
+    public function test_a_line_for_a_live_product_reports_it_as_available(): void
+    {
+        $customer = User::factory()->create();
+        $product = Product::factory()->withStock(10)->createQuietly();
+
+        Sanctum::actingAs($customer);
+        $this->postJson('/api/orders', [
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.items.0.product_available', true);
+
+        $this->getJson('/api/orders/'.Order::sole()->id)
+            ->assertOk()
+            ->assertJsonPath('data.items.0.product_available', true);
+    }
+
+    public function test_the_flag_is_present_in_the_order_list_too(): void
+    {
+        [$customer] = $this->orderThenDelete();
+
+        Sanctum::actingAs($customer);
+
+        $this->getJson('/api/orders')
+            ->assertOk()
+            ->assertJsonPath('data.0.items.0.product_available', false);
+    }
+
     public function test_the_order_history_is_still_readable(): void
     {
         [$customer, , $order] = $this->orderThenDelete();

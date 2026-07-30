@@ -107,7 +107,7 @@ class OrderService
         // the history reads from placement rather than from the first edit.
         $this->statuses->recordPlacement($order, $user);
 
-        return new OrderPlacement($order->load('items'), wasCreated: true);
+        return new OrderPlacement($order->load('items.product'), wasCreated: true);
     }
 
     /**
@@ -216,7 +216,7 @@ class OrderService
         return Order::query()
             ->where('user_id', $user->id)
             ->where('idempotency_key', $key)
-            ->with('items')
+            ->with('items.product')
             ->first();
     }
 }

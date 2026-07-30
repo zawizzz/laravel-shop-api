@@ -41,7 +41,7 @@ class OrderController extends Controller
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')))
             ->when($request->filled('placed_after'), fn ($query) => $query->where('created_at', '>=', $request->date('placed_after')))
             ->when($request->filled('placed_before'), fn ($query) => $query->where('created_at', '<=', $request->date('placed_before')))
-            ->with('items')
+            ->with('items.product')
             // Only an admin is shown who placed an order; a customer already
             // knows, and loading it would put another user's details on the
             // wire for no reason.
@@ -63,7 +63,7 @@ class OrderController extends Controller
         // an order that is not theirs from one that does not exist.
         $this->authorize('view', $order);
 
-        $order->load('items');
+        $order->load('items.product');
 
         if ($request->user()->is_admin) {
             $order->load('user');
@@ -112,7 +112,7 @@ class OrderController extends Controller
             : 'Order status updated.';
 
         return ApiResponse::success(
-            new OrderResource($order->load('items')),
+            new OrderResource($order->load('items.product')),
             $message,
         );
     }

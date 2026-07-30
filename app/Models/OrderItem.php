@@ -39,4 +39,19 @@ class OrderItem extends Model
     {
         return $this->belongsTo(Product::class)->withTrashed();
     }
+
+    /**
+     * Whether `product_id` still points at something a client can open.
+     *
+     * The snapshot columns keep this line readable forever, but the reference
+     * dies when an admin delists the product — and without being told, a
+     * client would render the title as a link straight to a 404.
+     *
+     * Requires the `product` relation to be loaded; strict mode turns a
+     * missing eager-load into an exception rather than a silent N+1.
+     */
+    public function productIsAvailable(): bool
+    {
+        return $this->product !== null && ! $this->product->trashed();
+    }
 }
